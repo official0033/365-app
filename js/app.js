@@ -13,6 +13,10 @@ const restMsg = document.getElementById("rest-msg");
 const restYes = document.getElementById("rest-yes");
 const restNo = document.getElementById("rest-no");
 const restUndoBtn = document.getElementById("rest-undo-btn");
+const dashSummary = document.getElementById("dash-summary");
+const heatmapEl = document.getElementById("heatmap");
+const heatmapWrap = document.getElementById("heatmap-wrap");
+
 
 //codes for Rest day buttons only.
 let pendingKey = null;
@@ -153,6 +157,64 @@ function saveHistory(){
     localStorage.setItem("history", JSON.stringify(history))
 }
 
+// functions for dashboard and heatmap
+function getFirstDay() {
+  const keys = Object.keys(history).sort();
+  return keys.length ? keys[0] : getTodayKey();
+}
+
+function getCompletion() {
+  const today = getTodayKey();
+  let key = getFirstDay();
+  let eligible = 0;
+  let counted = 0;
+  while (key <= today) {
+    const rec = history[key];
+    const isRest = restDays.includes(key);
+    const inProgress = key === today && !(rec && rec.counts);
+    if (!isRest && !inProgress) {
+      eligible++;
+      if (rec && rec.counts) {
+        counted++;
+      }
+    }
+    key = shiftKey(key, 1);
+  }
+  const percent = eligible === 0 ? 0 : Math.round((counted / eligible) * 100);
+  return { counted, eligible, percent };
+}
+
+function cellClass(key) {
+  const rec = history[key];
+  if (key > getTodayKey()) return "empty";
+  if (restDays.includes(key)) return "rest";
+  if (rec && rec.counts) return "done";
+  if (key < getFirstDay()) return "empty";
+  if (key === getTodayKey()) return "today";
+  return "missed";
+}
+
+function renderHeatmap() {
+  heatmapEl.innerHTML = "";
+  const today = getTodayKey();
+  const span = 52 * 7 + new Date().getDay();
+  let key = shiftKey(today, -span);
+  for (let i = 0; i <= span; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell " + cellClass(key);
+    cell.title = key;
+    heatmapEl.appendChild(cell);
+    key = shiftKey(key, 1);
+  }
+  heatmapWrap.scrollLeft = heatmapWrap.scrollWidth;
+}
+
+function updateDashboard() {
+  const c = getCompletion();
+  dashSummary.textContent = `${c.percent}% completion (${c.counted} of ${c.eligible} days)`;
+  renderHeatmap();
+}
+
 // functions for rest days. 
 function saveRestDays() {
     localStorage.setItem("restDays", JSON.stringify(restDays));
@@ -205,6 +267,7 @@ function updateToday() {
   progressEl.textContent = `${s.percent}% done, ${s.counts ? "today counts ✅" : "keep going"}`;
   streakEL.textContent = `Current streak: ${getStreak()} days`;
   updateRestUI();
+  updateDashboard();
 }
 
 render();
