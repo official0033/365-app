@@ -16,6 +16,8 @@ const restUndoBtn = document.getElementById("rest-undo-btn");
 const dashSummary = document.getElementById("dash-summary");
 const heatmapEl = document.getElementById("heatmap");
 const heatmapWrap = document.getElementById("heatmap-wrap");
+const manageBtn = document.getElementById("manage-btn");
+let manageMode = false;
 
 
 //codes for Rest day buttons only.
@@ -89,10 +91,10 @@ if (saved) {
     tasks = JSON.parse(saved);
 }
 tasks.forEach((task) => {
-    if (!task.startDate) {
-        task.startDate = getTodayKey();
-    }  
-})
+    if (task.archived && !task.archivedFrom) {
+        task.archivedFrom = task.archivedDate || getTodayKey();
+    }
+});
 
 let history = {}
 const histSave = localStorage.getItem("history")
@@ -104,12 +106,21 @@ const restSave = localStorage.getItem("restDays");
 if (restSave) {
     restDays = JSON.parse(restSave)
 }
-const lastDate = localStorage.getItem("lastDate");
-if (lastDate !== getTodayKey()) {
-    tasks.forEach((task) => task.done = false);
-    localStorage.setItem("lastDate", getTodayKey());
-    saveTasks()
+function checkNewDay() {
+    if (localStorage.getItem("lastDate") !== getTodayKey()) {
+        tasks.forEach((task) => (task.done = false));
+        localStorage.setItem("lastDate", getTodayKey());
+        saveTasks();
+        todayEl.textContent = new Date().toLocaleDateString("en-GB", {
+            weekday: "short", day: "numeric", month: "short", year: "numeric"
+        });
+        render();
+    }
 }
+checkNewDay();
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkNewDay();
+});
 
 
 function getStreak() {
@@ -131,7 +142,7 @@ function getStreak() {
 
 function render(){
     taskList.innerHTML = "";
-    tasks.forEach((task) => {
+    activeTasks().forEach((task) => {
         const li = document.createElement("li")
         const label = document.createElement("label")
         const input = document.createElement("input")
@@ -144,6 +155,34 @@ function render(){
         })
         label.append(`${task.text}`,input);
         li.appendChild(label);
+        if (manageMode) {
+            const tools = document.createElement("div");
+            tools.className = "goal-tools";
+
+            const renameBtn = document.createElement("button");
+            renameBtn.textContent = "Rename";
+            renameBtn.addEventListener("click", () => renameTask(task));
+
+            if (task.archivedFrom) {
+                const note = document.createElement("span");
+                note.className = "goal-note";
+                note.textContent = "Archives tomorrow";
+
+                const keepBtn = document.createElement("button");
+                keepBtn.textContent = "Keep";
+                keepBtn.addEventListener("click", () => keepTask(task));
+
+                tools.append(note, renameBtn, keepBtn);
+            } else {
+                const archiveBtn = document.createElement("button");
+                archiveBtn.textContent = "Archive";
+                archiveBtn.className = "archive";
+                archiveBtn.addEventListener("click", () => archiveTask(task));
+
+                tools.append(renameBtn, archiveBtn);
+            }
+            li.appendChild(tools);
+        }
         taskList.appendChild(li);
     })
 }
@@ -247,10 +286,43 @@ function updateRestUI() {
     restUndoBtn.hidden = !restDays.includes(tomorrowKey);
 }
 //........................................................
+manageBtn.addEventListener("click", () => {
+  manageMode = !manageMode;
+  manageBtn.textContent = manageMode ? "Done managing" : "Manage goals";
+  render();
+});
+
+function activeTasks() {
+  return tasks.filter((task) => !task.archivedFrom || task.archivedFrom > getTodayKey());
+}
+function renameTask(task) {
+  const name = prompt("Rename goal", task.text);
+  if (name === null) return;
+  const clean = name.trim();
+  if (!clean) return;
+  task.text = clean;
+  saveTasks();
+  render();
+}
+
+function archiveTask(task) {
+  const ok = confirm(`Archive "${task.text}"? It stays on your list today and leaves from tomorrow. Past days stay unchanged.`);
+  if (!ok) return;
+  task.archivedFrom = shiftKey(getTodayKey(), 1);
+  saveTasks();
+  render();
+}
+
+function keepTask(task) {
+  delete task.archivedFrom;
+  saveTasks();
+  render();
+}
 
 function getStats() {
-  const total = tasks.length;
-  const doneCount = tasks.filter((task) => task.done).length;
+  const list = activeTasks();
+  const total = list.length;
+  const doneCount = list.filter((task) => task.done).length;
   const ratio = total === 0 ? 0 : doneCount / total; // its same like python: 0 if total == 0 else doneCount / total
   return {
     doneCount,

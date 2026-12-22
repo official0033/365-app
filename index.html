@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#222222" />
+    <link rel="icon" href="icons/icon-192.png" />
     <title>365</title>
   </head>
   <body>
@@ -15,6 +18,7 @@
     </ul>
     <input type="text" id="new-task" placeholder="Add a new task..." />
     <button id="add-btn">Add-Task</button>
+    <button id="manage-btn" type="button">Manage goals</button>
     <section id="dashboard">
       <h2>Dashboard</h2>
       <p id="dash-summary"></p>
@@ -42,6 +46,21 @@
         <button id="rest-no">Cancel</button>
       </div>
     </section>
+    <section id="backup-section">
+      <h2>Backup</h2>
+      <p id="backup-info"></p>
+      <button id="export-btn" class="rest-btn" type="button">Export backup</button>
+      <button id="import-btn" class="rest-btn" type="button">Import backup</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden />
+    </section>
     <script src="js/app.js"></script>
+    <script src="js/backup.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("sw.js");
+        });
+      }
+    </script>
   </body>
 </html>
