@@ -150,3 +150,39 @@ body {
 #backup-section { margin-top: 32px; padding-top: 16px; border-top: 1px solid #ccc; }
 #backup-section h2 { font-size: 1rem; color: #666; }
 #backup-section .rest-btn { margin-right: 8px; margin-top: 4px; }
+
+#rest-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#rest-actions .rest-btn { margin: 0; }
+#rest-undo-btn { flex-basis: 100%; border-style: dashed; }
+body { background: #f2f3f5; }
+h1 { letter-spacing: -1px; }
+
+#progress, #streak {
+  display: inline-block;
+  margin: 0 8px 8px 0;
+  padding: 6px 14px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-size: 0.95rem;
+}
+
+#task-list li {
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border-left: 5px solid transparent;
+}
+#task-list li:has(input:checked) { border-left-color: #2e9e5b; }
+#task-list li:has(input:checked) label { color: #888; text-decoration: line-through; }
+
+#dashboard, #rest-section, #backup-section {
+  background: #fff;
+  border: none;
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+#dashboard h2, #rest-section h2, #backup-section h2 { margin-top: 0; }
+
+button:active { transform: scale(0.97); }
